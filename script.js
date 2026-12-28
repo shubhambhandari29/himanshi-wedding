@@ -13,6 +13,11 @@
   const padNumber = value => formatNumber(value).padStart(2,'0');
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
+  if(config.showGallery===false){
+    $('#our-story')?.remove();
+    $('#photo-dialog')?.remove();
+    $$('a[href="#our-story"]').forEach(link=>link.remove());
+  }
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const escapeHTML = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const iconPaths = {
@@ -376,8 +381,10 @@
   const unassignedEvents = config.events.filter(event => event.side === 'unassigned');
   $('.pending-events').hidden = unassignedEvents.length === 0;
   $('#unassigned-events').innerHTML = unassignedEvents.map(event => `<article class="unassigned-event">${eventIllustration(event,true)}<div><small>आयोजन किस परिवार का है, इसकी पुष्टि बाकी है</small><strong>${escapeHTML(event.title)}</strong><span>${escapeHTML(dateLabel(event))} · ${escapeHTML(timeLabel(event))}<br>${escapeHTML(venueLabel(event))}</span>${mapURL(event)?`<br><a class="text-button" href="${escapeHTML(mapURL(event))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(event.title)}: ${escapeHTML(shortVenueLabel(event))} का रास्ता देखें">रास्ता देखें ${icon('map')}</a>`:''}</div></article>`).join('');
-  $('#story-copy').innerHTML = config.story.paragraphs.map(paragraph => `<p>${escapeHTML(paragraph)}</p>`).join('');
-  $('#story-heading').textContent = config.story.heading;
+  if($('#our-story')){
+    $('#story-copy').innerHTML = config.story.paragraphs.map(paragraph => `<p>${escapeHTML(paragraph)}</p>`).join('');
+    $('#story-heading').textContent = config.story.heading;
+  }
   function renderContacts(){
     const families=visibleSides.map(side=>({side,family:config.families[side],numbers:[...new Set(config.families[side].contacts || [])].filter(phone=>typeof phone==='string'&&/^\+[1-9]\d{7,14}$/.test(phone))})).filter(entry=>entry.numbers.length);
     $('#contacts').hidden=families.length===0;
@@ -422,6 +429,8 @@
 
   // Scroll-snap album with native touch scrolling and a shared keyboard-accessible lightbox.
   const track = $('#photo-track');
+  const photoDialog = $('#photo-dialog');
+  if(track){
   track.innerHTML = config.photos.map((photo,index)=>`<figure class="photo-memory"><button class="photo-open" type="button" data-photo="${index}" aria-label="तस्वीर खोलें: ${escapeHTML(photo.caption)}"><img src="${photoURL(photo)}" alt="${escapeHTML(photo.alt)}" width="960" height="1280" loading="lazy" decoding="async" style="object-position:${escapeHTML(photo.position)}"><span aria-hidden="true">${icon('enlarge')}</span></button><figcaption>${escapeHTML(photo.caption)}</figcaption></figure>`).join('');
   function moveGallery(direction) {
     const card = track.querySelector('.photo-memory');
@@ -430,7 +439,7 @@
   }
   $('#gallery-prev').addEventListener('click',()=>moveGallery(-1)); $('#gallery-next').addEventListener('click',()=>moveGallery(1));
   track.addEventListener('keydown',event=>{ if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();moveGallery(event.key==='ArrowRight'?1:-1);} });
-  const photoDialog = $('#photo-dialog'); let photoIndex=0, photoOpener;
+  let photoIndex=0, photoOpener;
   function showPhoto(index) {
     photoIndex=(index+config.photos.length)%config.photos.length;
     const photo=config.photos[photoIndex], image=$('#lightbox-image');
@@ -452,6 +461,8 @@
     if(!touchStart)return;const dx=event.changedTouches[0].clientX-touchStart.x,dy=event.changedTouches[0].clientY-touchStart.y;
     if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))showPhoto(photoIndex+(dx<0?1:-1));touchStart=null;
   },{passive:true});
+
+  }
 
   // Individual cards stay on their configured family, including old shared links.
   let activeSide='groom';
@@ -503,7 +514,7 @@
   function closeMenu(){menu.innerHTML=icon('menu');mobileNav.hidden=true;menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','विकल्प खोलें');}
   menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.innerHTML=icon(open?'close':'menu');mobileNav.hidden=!open;menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'विकल्प बंद करें':'विकल्प खोलें');});
   $$('#mobile-nav a').forEach(link=>link.addEventListener('click',closeMenu));
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();if(photoDialog.open)photoDialog.close();}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();if(photoDialog?.open)photoDialog.close();}});
   if('IntersectionObserver' in window&&!motion.matches){
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){animate(entry.target,[{opacity:.3,transform:'translateY(14px)'},{opacity:1,transform:'translateY(0)'}],{duration:700,easing:'ease-out'});observer.unobserve(entry.target);} }),{threshold:.12});
     $$('.formal-invite,.venue-card,.family-card').forEach(element=>observer.observe(element));

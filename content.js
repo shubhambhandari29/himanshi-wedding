@@ -549,6 +549,8 @@ window.WEDDING = {
   const variant=['groom','bride','common'].includes(window.WEDDING_VARIANT)?window.WEDDING_VARIANT:'groom';
   const side=variant==='common'?null:variant;
   config.invitationSide=side;
+  config.showGallery=variant!=='bride';
+  if(!config.showGallery)config.photos=[];
   config.nameOrder=variant==='groom'?['groom','bride']:['bride','groom'];
   config.invitationText=config.invitationText[variant];
   config.photos.forEach(photo=>{photo.alt=photo.alt.replace('शुभम और हिमांशी',config.nameOrder.map(role=>config.couple[role]).join(' और '));});
